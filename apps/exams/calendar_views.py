@@ -171,6 +171,10 @@ class ScheduleEntryScoresView(APIView):
         return Response({"ok": True, "saved": saved})
 
 
+def course_id_ok(course):
+    return course is not None and course.pk is not None
+
+
 class ExamManualScoresView(APIView):
     """GET /api/exams/<pk>/manual-scores/ — دانش‌آموزان درس، نمره‌ی دستی، نمره‌ی آزمون مجازی و نمره‌ی نهایی طبق ترکیب.
     POST {mode, scores:{student_id: نمره}} — ثبت نمره‌ی دستی و ترکیب؛ نمره‌ی نهایی در نمره‌ی پایانی درس نوشته می‌شود."""
@@ -182,7 +186,9 @@ class ExamManualScoresView(APIView):
         exam = get_object_or_404(Exam.objects.select_related("course__org", "course__teacher"), pk=pk)
         course = exam.course
         is_manager = request.user.role in MANAGERS and org_in_scope(request.user, course.org)
-        if not (is_manager or course.teacher_id == request.user.pk):
+        # حساب سرویس فقط برای درسی که آزمون دارد (همین صفحه) نمره ثبت می‌کند
+        is_service = request.user.role == "service" and course_id_ok(course)
+        if not (is_manager or is_service or course.teacher_id == request.user.pk):
             raise PermissionDenied("نمره‌ی این آزمون را دبیر همان درس یا مدیر مدرسه ثبت می‌کند.")
         return exam, course
 
@@ -205,9 +211,13 @@ class ExamManualScoresView(APIView):
 
     def post(self, request, pk):
         from decimal import InvalidOperation
-        from .models import ExamManualScore
+        from rest_framework.exceptions import PermissionDenied
+        from .models import ExamManualScore, ServiceExamGrant
         from .score_combine import apply_exam
         exam, course = self._exam(request, pk)
+        # لایه‌ی دوم: حساب سرویس فقط روی آزمون‌های فهرست مجاز (ServiceExamGrant) نمره می‌گذارد
+        if request.user.role == "service" and not ServiceExamGrant.objects.filter(user=request.user, exam=exam).exists():
+            raise PermissionDenied("این آزمون در فهرست مجاز حساب سرویس نیست.")
         if request.data.get("monthly_percent") not in (None, ""):
             try:
                 pct = int(request.data.get("monthly_percent"))

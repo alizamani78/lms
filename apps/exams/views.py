@@ -40,7 +40,8 @@ class ExamListView(ExamThrottled):
             qs = qs.filter(is_published=True, course__enrollments__student=u)
         elif u.role == User.Role.TEACHER:
             qs = qs.filter(course__teacher=u)
-        elif u.role in User.ADMIN_ROLES or u.role == User.Role.EXPERT:
+        elif u.role in User.ADMIN_ROLES or u.role in (User.Role.EXPERT, User.Role.SERVICE):
+            # حساب سرویس (AZMOON): فهرست آزمون‌ها برای پیدا کردن شماره‌ی آزمون، فقط خواندن
             qs = qs.filter(org_scope_q(u, "course__org"))
         else:
             qs = qs.none()

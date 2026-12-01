@@ -315,3 +315,14 @@ class ExamScoreStatus(models.Model):
     class Meta:
         verbose_name = "وضعیت نمره‌ی امتحان"
         constraints = [models.UniqueConstraint(fields=["exam", "student"], name="uniq_exam_score_status")]
+
+
+class ServiceExamGrant(models.Model):
+    """فهرست مجاز نمره‌گیری حساب سرویس (AZMOON): فقط آزمون‌های این فهرست نمره می‌پذیرند (لایه‌ی دوم حفاظت)."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="service_exam_grants", verbose_name="حساب سرویس")
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name="service_grants", verbose_name="آزمون")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "مجوز نمره‌گیری حساب سرویس"
+        constraints = [models.UniqueConstraint(fields=["user", "exam"], name="uniq_service_exam_grant")]
