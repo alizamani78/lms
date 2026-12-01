@@ -157,7 +157,7 @@ class MyAttendanceView(APIView):
 
 class ClassroomListView(APIView):
     """Classes the user may record attendance for, with the courses they may use for course/period attendance."""
-    permission_classes = [role_required(*User.READ_ROLES)]
+    permission_classes = [role_required(*User.READ_ROLES, User.Role.SERVICE)]  # حساب سرویس: فقط خواندن (محدود در احراز هویت)
 
     def get(self, request):
         u = request.user
@@ -183,7 +183,7 @@ def roster_qs(classroom, course=None):
 
 
 class RosterView(APIView):
-    permission_classes = [STAFF]
+    permission_classes = [role_required(*User.STAFF_ROLES, User.Role.SERVICE)]  # حساب سرویس: فهرست دانش‌آموزان (فقط خواندن)
 
     def get(self, request, pk):
         classroom = get_object_or_404(staff_classrooms(request.user), pk=pk)

@@ -130,6 +130,7 @@ class User(AbstractUser):
         STUDENT = "student", "دانش‌آموز"
         PARENT = "parent", "ولی / سرپرست"
         EXPERT = "expert", "کارشناس"
+        SERVICE = "service", "حساب سرویس (ارتباط با سامانه‌های دیگر)"
 
     role = models.CharField("نقش", max_length=30, choices=Role.choices, default=Role.STUDENT, db_index=True)
     national_id = models.CharField("کد ملی", max_length=10, null=True, blank=True, unique=True)
