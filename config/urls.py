@@ -11,6 +11,10 @@ urlpatterns = [
     path("system/", system_panel, name="system-panel"),
     *([path(settings.ADMIN_URL, admin.site.urls)] if getattr(settings, "ADMIN_ENABLED", True) else []),
     path("healthz", healthz),
+    path("api/version/", lambda request: __import__("django.http", fromlist=["JsonResponse"]).JsonResponse(
+        {"name": __import__("config.version", fromlist=["x"]).NAME,
+         "version": __import__("config.version", fromlist=["x"]).VERSION,
+         "release_date": __import__("config.version", fromlist=["x"]).RELEASE_DATE})),
     path("readyz", readyz),
     path("api/auth/login/", LoginView.as_view()),
     path("api/auth/refresh/", RefreshView.as_view()),

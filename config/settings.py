@@ -194,7 +194,11 @@ ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", True)
 # --- Transport security -------------------------------------------------------------------
 if not (DEBUG or TESTING):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")   # set only behind a trusted proxy
-    SECURE_SSL_REDIRECT = False
+    # HTTPS is terminated by nginx, which already redirects http to https; the app itself does not redirect.
+    # Set DJANGO_SSL_REDIRECT=1 only if nginx forwards X-Forwarded-Proto and no longer redirects by itself.
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", False)
+    if not SECURE_SSL_REDIRECT:
+        SILENCED_SYSTEM_CHECKS = list(globals().get("SILENCED_SYSTEM_CHECKS", [])) + ["security.W008"]
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
