@@ -14,6 +14,10 @@ from apps.accounts.models import User
 def scope_paths(user):
     if user.role == User.Role.SUPER_ADMIN or user.is_superuser:
         return None
+    # حساب سرویس (AZMOON): دسترسی به همه‌ی مدرسه‌ها؛ مسیرهای مجاز در apps/core/auth.py محدود می‌کنند
+    if user.role == User.Role.SERVICE:
+        from apps.accounts.models import OrgUnit
+        return list(OrgUnit.objects.filter(parent__isnull=True).values_list("path", flat=True)) or None
     # a manager who works in several schools sees one school at a time: the kartabl chosen for this request
     active = getattr(user, "_active_school_path", None)
     if active:

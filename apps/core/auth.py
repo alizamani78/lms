@@ -1,4 +1,6 @@
+import re
 from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import PermissionDenied
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.settings import api_settings
@@ -35,10 +37,28 @@ class FastJWTAuthentication(JWTAuthentication):
         # one session at a time: a token from an older login (or from another device) is refused
         if user.session_key and token.get("sid") != user.session_key:
             raise AuthenticationFailed("این حساب در جای دیگری وارد شده است؛ دوباره وارد شوید.", code="session_replaced")
+        if user.role == "service" and not _service_allowed(request):
+            raise PermissionDenied("این حساب سرویس فقط به خواندن کلاس‌ها و دانش‌آموزان و ثبت نمره‌ی آزمون‌ها دسترسی دارد.")
         self._attach_kartabl(request, user)
         if mfa_required_for(user) and not token.get("mfa") and not request.path.startswith(MFA_EXEMPT_PREFIXES):
             raise AuthenticationFailed("MFA_REQUIRED", code="mfa_required")
         return result
+
+
+# مسیرهای مجاز حساب سرویس (AZMOON): فقط خواندن کلاس/دانش‌آموز، و ثبت نمره‌ی آزمون
+SERVICE_ALLOWED = [
+    (re.compile(r"^/api/classrooms/$"), {"GET"}),
+    (re.compile(r"^/api/classrooms/\d+/students/$"), {"GET"}),
+    (re.compile(r"^/api/exams/\d+/manual-scores/$"), {"GET", "POST"}),
+    (re.compile(r"^/api/exams/$"), {"GET"}),
+]
+
+
+def _service_allowed(request):
+    for pattern, methods in SERVICE_ALLOWED:
+        if pattern.match(request.path) and request.method in methods:
+            return True
+    return False
 
 
 def _attach_kartabl(self, request, user):
